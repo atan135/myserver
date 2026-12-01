@@ -25,7 +25,7 @@ try {
         }
     }
 
-    npm run dev
+    npm run start
 
     if ($LASTEXITCODE -eq -1073741510) {
         Write-Host "metrics-collector stopped by Ctrl+C"

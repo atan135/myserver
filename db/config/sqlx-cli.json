@@ -5,9 +5,9 @@
     "win32-x64": {
       "binary": "bin/sqlx.exe",
       "artifactUrl": "local://cargo-install/sqlx-cli-0.8.6?locked=true&features=postgres%2Crustls",
-      "sha256": "9d17136c4dbf010272b30925b7b8c4fef0de168a50dd64014b5880ef0f8a936d",
+      "sha256": "994acdeb5757f3488734572c209fe6eee785f377716b5daf735826d70e76d7b0",
       "buildRustflags": "-C link-arg=/Brepro",
-      "buildNotes": "RUSTFLAGS=-C link-arg=/Brepro forces MSVC link.exe to emit a deterministic PE image so the produced sha256 is reproducible across rebuilds on the same toolchain. Use scripts/install-sqlx-cli.ps1 to install/refresh this binary; do not run bare cargo install sqlx-cli.",
+      "buildNotes": "Registered with rustc 1.100.0 (x86_64-pc-windows-msvc) after two matching builds. RUSTFLAGS=-C link-arg=/Brepro forces a deterministic PE image on the same toolchain. Use scripts/install-sqlx-cli.ps1 to install/refresh this binary; do not run bare cargo install sqlx-cli.",
       "provisioned": true
     },
     "linux-x64": {

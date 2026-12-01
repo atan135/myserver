@@ -149,14 +149,13 @@ docs/                 # 当前正式设计文档
 
 脚本和环境检查会优先使用 `bin/` 中的可执行文件；未找到时再回退到系统 `PATH` 或常见安装目录。
 
-数据库初始化脚本：
+首次初始化本地 PostgreSQL（保留已有数据）：
 
 ```powershell
-psql -U postgres -f db/init.sql
-powershell -ExecutionPolicy Bypass -File .\scripts\reset-dev-data.ps1 -Confirm
+powershell -ExecutionPolicy Bypass -File .\scripts\reset-dev-data.ps1 -InitializeOnly
 ```
 
-`db/init.sql` 是 PostgreSQL 本地 bootstrap 脚本。当前阶段没有线上持久库升级需求，不维护独立 migration runner；正式状态见 [数据库初始化说明](./docs/数据库/数据库初始化说明.md)。
+脚本从 Git 忽略的根目录 `.env.local` 读取五个本地迁移 URL 和可选的 `MYSERVER_DEV_PSQL`；也支持直接设置进程环境变量。还需本地 PostgreSQL 正在运行、仓库登记的 SQLx CLI 可用，见[数据库初始化说明](./docs/数据库/数据库初始化说明.md)。`dev-stack.ps1` 不会创建数据库或运行迁移。`db/init.sql` 仅作历史兼容；只有明确要清空五个开发库时，才改用 `-Confirm`。
 
 ## 常用命令
 
@@ -172,7 +171,7 @@ npm install
 powershell -ExecutionPolicy Bypass -File .\scripts\check-env.ps1
 ```
 
-核心开发栈一键启动：
+核心开发栈一键启动（验证 PostgreSQL 持久化时，先在本次 PowerShell 会话设置 `$env:DB_ENABLED = 'true'`）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\dev-stack.ps1

@@ -731,7 +731,7 @@ function Warn-IfDatabaseLooksUnavailable {
             Write-Warning "$ServiceName $databaseReason but PostgreSQL is not reachable at $hostName`:$port. Start PostgreSQL separately if this service exits."
         }
     } catch {
-        Write-Warning "$ServiceName DATABASE_URL could not be parsed: $databaseUrl"
+        Write-Warning "$ServiceName DATABASE_URL could not be parsed."
     }
 }
 
@@ -1002,7 +1002,34 @@ if ($authGameProxyPort -ne $proxyPort) {
 }
 
 Warn-IfDatabaseLooksUnavailable -ServiceName "auth-http" -EnvPath $authEnv
-Warn-IfDatabaseLooksUnavailable -ServiceName "admin-api" -EnvPath $adminApiEnv -Required
+if (-not $NoAdminApi) {
+    Push-Location (Join-Path $ProjectRoot "apps\admin-api")
+    try {
+        @'
+import { getConfig } from "./src/config.js";
+import pg from "pg";
+const { databaseUrl, gameDatabaseUrl } = getConfig();
+for (const [name, url] of [["auth", databaseUrl], ["game", gameDatabaseUrl]]) {
+  const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 3000 });
+  try {
+    await client.connect();
+    const { rows } = await client.query("SELECT to_regclass('public._sqlx_migrations') IS NOT NULL AS migrated");
+    if (!rows[0].migrated) throw Object.assign(new Error(), { code: "MIGRATION_HISTORY_MISSING" });
+  } catch (error) {
+    console.error(`admin-api ${name} database preflight: ${error.code || error.name}`);
+    process.exitCode = 1;
+  } finally {
+    await client.end();
+  }
+}
+'@ | node --input-type=module
+        if ($LASTEXITCODE -ne 0) {
+            throw "admin-api database preflight failed. Follow the database setup in README.md, or use -NoAdminApi for a stack without the admin API."
+        }
+    } finally {
+        Pop-Location
+    }
+}
 Warn-IfDatabaseLooksUnavailable -ServiceName "game-server" -EnvPath $gameEnv
 if ($WithMail) {
     Warn-IfDatabaseLooksUnavailable -ServiceName "mail-service" -EnvPath $mailEnv -Required
@@ -1105,7 +1132,7 @@ try {
         $selectedServices += "admin-api"
         $adminApiProcess = Start-NpmScriptIfNeeded `
             -Name "admin-api" `
-            -ScriptName "dev:admin-api" `
+            -ScriptName "start:admin-api" `
             -RequiredTcpPorts @($adminApiPort)
         if ($adminApiProcess) {
             $started += $adminApiProcess

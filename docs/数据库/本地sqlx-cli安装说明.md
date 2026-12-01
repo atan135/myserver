@@ -7,7 +7,7 @@
 tools/db.js、tools/db-deploy.js、scripts/db.ps1 在调用 sqlx migrate run 之前会通过 tools/db.js#resolveSqlxBinary 读取 db/config/sqlx-cli.json 中登记的 win32-x64 制品信息，**逐字节校验 bin/sqlx.exe 的 SHA-256**。校验失败会直接 fail-closed，不会下载、不会安装、也不会回退到 PATH 上的同名二进制。
 
 - 这意味着：开发机每次重装或刷新 sqlx-cli 时，**产物的 SHA-256 必须与 json 登记值完全一致**。
-- sqlx-cli 的 0.8.6 版本是 2024 年发布时的产物，**rustc 1.94.1 在 Windows MSVC target 上默认编译出来的 PE 文件不写 deterministic build-id**——同一份 Cargo.lock、同一份源码、同一台机器、连续两次 cargo install --force sqlx-cli，产物的 SHA-256 也会不同。
+- Windows 制品当前登记对应 `rustc 1.100.0`（`x86_64-pc-windows-msvc`）。不使用 `/Brepro` 时，即使 Cargo.lock 和源码不变，MSVC 构建仍可能产生不同的二进制哈希。
 - 因此，直接 cargo install sqlx-cli@0.8.6 --locked --no-default-features --features postgres,rustls 在 dev-stack / 部署验收中会得到一个**一次性 hash**，与 json 登记值比对失败，db up 走不到 SQLx CLI。
 
 ## 2. 安装 / 刷新步骤

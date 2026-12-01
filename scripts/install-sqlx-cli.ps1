@@ -47,9 +47,15 @@ $env:RUSTFLAGS = $expectedRustflags
 $env:CARGO_TERM_PROGRESS_WHEN = 'never'
 
 if (-not $Quiet) { Write-Host ''; Write-Host '=== cargo install --force sqlx-cli ===' -ForegroundColor Cyan }
-& $Cargo install --force --version $version --locked --no-default-features --features postgres,rustls sqlx-cli 2>&1 | Out-File -FilePath $LogPath -Encoding utf8
-if ($LASTEXITCODE -ne 0) {
-  Write-Host ("cargo install failed (exit " + $LASTEXITCODE + '). Tail of log:' ) -ForegroundColor Red
+$ErrorActionPreference = 'Continue'
+try {
+  & $Cargo install --force --version $version --locked --no-default-features --features postgres,rustls sqlx-cli 2>&1 | Out-File -FilePath $LogPath -Encoding utf8 -ErrorAction Stop
+  $cargoExitCode = $LASTEXITCODE
+} finally {
+  $ErrorActionPreference = 'Stop'
+}
+if ($cargoExitCode -ne 0) {
+  Write-Host ("cargo install failed (exit " + $cargoExitCode + '). Tail of log:' ) -ForegroundColor Red
   Get-Content $LogPath -Tail 30
   throw "cargo install sqlx-cli v$version failed."
 }
@@ -61,11 +67,8 @@ if (-not (Test-Path $CargoBin)) {
 if (-not (Test-Path $BinPath)) {
   New-Item -ItemType Directory -Path $BinPath | Out-Null
 }
-if (Test-Path $Binary) { Remove-Item $Binary -Force }
-Copy-Item $CargoBin $Binary
-
-$actualHash = (Get-FileHash $Binary -Algorithm SHA256).Hash.ToLower()
-$size = (Get-Item $Binary).Length
+$actualHash = (Get-FileHash $CargoBin -Algorithm SHA256).Hash.ToLower()
+$size = (Get-Item $CargoBin).Length
 
 if (-not $Quiet) {
   Write-Host ''
@@ -90,6 +93,8 @@ if ($actualHash -ne $expectedHash) {
     throw "sqlx.exe SHA-256 mismatch; refusing to leave the registry stale."
   }
 }
+
+Copy-Item $CargoBin $Binary -Force
 
 if (-not $Quiet) {
   Write-Host ''

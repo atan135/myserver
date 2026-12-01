@@ -321,6 +321,12 @@ test("catalog fingerprint inputs cover the reviewed schema object kinds", () => 
 test("reset script requires confirmation, development and localhost migration URLs", () => {
   const reset = readFileSync(join(process.cwd(), "scripts/reset-dev-data.ps1"), "utf8");
   assert.match(reset, /-not \$Confirm/);
+  assert.match(reset, /\$Confirm -and \$InitializeOnly/);
+  assert.match(reset, /Join-Path \$ProjectRoot "\.env\.local"/);
+  assert.match(reset, /MYSERVER_DEV_PSQL/);
+  assert.match(reset, /if \(\$Confirm\) \{[^]*DROP DATABASE IF EXISTS/);
+  assert.ok(reset.indexOf("resolveSqlxBinary();") < reset.indexOf("DROP DATABASE IF EXISTS"));
+  assert.ok(reset.indexOf('"SELECT 1;"') < reset.indexOf("DROP DATABASE IF EXISTS"));
   assert.match(reset, /ValidateSet\("development"\)/);
   assert.match(reset, /must target localhost/);
   assert.match(reset, /must target \$\(\$connection\.Database\)/);
